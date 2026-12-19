@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d6658"><title>Voter Information System</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap');
+:root{--green:#0d6658;--bg:#f3f7f6;--ink:#172b29;--muted:#617572;--line:#dce8e5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans Bengali',system-ui,sans-serif}
+header{background:linear-gradient(130deg,#084f47,#16816c);color:white;padding:20px 16px}
+.head{max-width:1200px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:23px;margin:0 0 4px}header p{margin:0;font-size:13px;opacity:.88}
+main{max-width:1200px;margin:18px auto;padding:0 12px}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 4px 15px #153b3210}
+.controls{display:grid;grid-template-columns:2fr 1fr 1fr auto auto;gap:9px;align-items:center}
+input,select,textarea,button{font:inherit;border-radius:9px;border:1px solid #cbdad6;padding:10px 12px;background:white;color:var(--ink)}
+input,select{min-width:0}button{cursor:pointer;background:var(--green);color:white;border-color:var(--green);font-weight:600}
+button.secondary{background:white;color:var(--green)}button.warn{background:#a43b36;border-color:#a43b36}
+.stats{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:14px;margin:12px 0}
+.tablewrap{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:1200px;background:white;font-size:13px}
+th{position:sticky;top:0;background:#e8f3f0;color:#174e44;z-index:1;text-align:left}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top;white-space:nowrap}
+td.address{white-space:normal;min-width:220px;max-width:300px}
+td.comment{white-space:normal;min-width:210px;max-width:280px}
+td.actions{min-width:190px}
+.mini{padding:6px 8px;font-size:12px;margin:2px}
+.note{font-size:12px;color:var(--muted);line-height:1.6}
+#status{font-size:14px;color:var(--green);font-weight:600}
+.modal{display:none;position:fixed;inset:0;background:#0008;z-index:5;padding:15px;align-items:center;justify-content:center}
+.modalbox{background:white;border-radius:14px;max-width:600px;width:100%;padding:18px}
+.modalbox textarea{width:100%;min-height:140px;margin:10px 0}
+@media(max-width:760px){.controls{grid-template-columns:1fr 1fr}.controls #search{grid-column:1/-1}h1{font-size:20px}.tablewrap{max-height:65vh}}
+@media print{header,.controls,.stats,.note,.actions,.comment,.panel:not(.results){display:none!important}body{background:white}main{max-width:none;margin:0;padding:0}.panel{border:0;box-shadow:none;padding:0}.tablewrap{max-height:none;overflow:visible}table{min-width:0;font-size:9px}th,td{padding:4px;white-space:normal}th{position:static}}
+</style>
+</head>
+<body>
+<header><div class="head"><div><h1>ভোটার তথ্য অনুসন্ধান</h1><p>JSON ডেটা আপলোড • টেবিল ভিউ • সার্চ • ব্যক্তিগত নোট • PDF/কপি/শেয়ার</p></div><div><button id="pickBtn">JSON আপলোড</button><input type="file" id="fileInput" accept=".json,application/json" hidden></div></div></header>
+<main>
+<section class="panel">
+<div class="controls">
+<input id="search" placeholder="যেকোনো তথ্য দিয়ে সার্চ করুন — নাম, ভোটার নম্বর, ঠিকানা…" />
+<select id="ward"><option value="">সব ওয়ার্ড</option></select>
+<select id="gender"><option value="">সব লিঙ্গ</option><option>পুরুষ</option><option>মহিলা</option></select>
+<button id="clear" class="secondary">রিসেট</button><button id="pdf">PDF / প্রিন্ট</button>
+</div>
+<div class="stats"><span id="count">ডেটা লোড হয়নি</span><span id="status"></span></div>
+<div class="note">JSON ফাইলটি এই ডিভাইসে পড়া হয়। রেকর্ড ও মন্তব্য আপনার ব্রাউজারের লোকাল স্টোরেজে থাকে; কোনো সার্ভারে আপলোড হয় না। PDF করতে “PDF / প্রিন্ট” চাপুন, তারপর Print dialog-এ Save as PDF নির্বাচন করুন।</div>
+</section>
+<section class="panel results"><div class="tablewrap"><table><thead><tr>
+<th>ক্রম</th><th>সিরিয়াল</th><th>ভোটার নম্বর</th><th>নাম</th><th>পিতা</th><th>মাতা</th><th>পেশা</th><th>জন্ম তারিখ</th><th>লিঙ্গ</th><th>ওয়ার্ড</th><th>পোস্ট কোড</th><th>ডাকঘর</th><th>ঠিকানা</th><th>এলাকা কোড</th><th>উপজেলা</th><th class="comment">ব্যক্তিগত মন্তব্য</th><th class="actions">কাজ</th>
+</tr></thead><tbody id="tbody"><tr><td colspan="17">JSON ফাইল আপলোড করুন</td></tr></tbody></table></div>
+</section>
+</main>
+<div class="modal" id="commentModal"><div class="modalbox"><h3 id="commentTitle">মন্তব্য</h3><textarea id="commentText" placeholder="এই ভোটার রেকর্ডের পাশে আপনার ব্যক্তিগত মন্তব্য লিখুন…"></textarea><div style="display:flex;gap:8px;justify-content:flex-end"><button class="secondary" id="cancelComment">বাতিল</button><button id="saveComment">মন্তব্য সংরক্ষণ</button></div></div></div>
+<script>
+let records=[], filtered=[], activeId=null;
+const $=id=>document.getElementById(id);
+const fields=['serial_no','voter_no','name','father_name','mother_name','occupation','birth_date','gender','ward_no','postcode','post_office','address','area_code','upazila','file'];
+const labels=['সিরিয়াল','ভোটার নম্বর','নাম','পিতার নাম','মাতার নাম','পেশা','জন্ম তারিখ','লিঙ্গ','ওয়ার্ড','পোস্ট কোড','ডাকঘর','ঠিকানা','এলাকা কোড','উপজেলা','ফাইল'];
+function comments(){try{return JSON.parse(localStorage.getItem('vis_comments')||'{}')}catch{return {}}}
+function idOf(r){return String(r.voter_no||r.serial_no||JSON.stringify(r))}
+function safe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function bn(n){return Number(n).toLocaleString('bn-BD')}
+function loadData(d){if(!Array.isArray(d))throw Error('JSON ফাইলের মূল অংশ Array হতে হবে');records=d;let wards=[...new Set(records.map(x=>String(x.ward_no||'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'bn'));$('ward').innerHTML='<option value="">সব ওয়ার্ড</option>'+wards.map(w=>`<option>${safe(w)}</option>`).join('');$('status').textContent='ডেটা সফলভাবে লোড হয়েছে';filterData()}
+$('pickBtn').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());loadData(d);localStorage.setItem('vis_last_loaded_count',String(d.length))}catch(err){alert('JSON পড়া যায়নি: '+err.message)}e.target.value=''};
+function filterData(){let q=$('search').value.trim().toLocaleLowerCase(),w=$('ward').value,g=$('gender').value;filtered=records.filter(r=>(!w||String(r.ward_no||'')===w)&&(!g||String(r.gender||'')===g)&&(!q||fields.some(k=>String(r[k]??'').toLocaleLowerCase().includes(q))));render()}
+function render(){ $('count').textContent=`মোট ${bn(records.length)} টি • দেখাচ্ছে ${bn(filtered.length)} টি`;let cm=comments();$('tbody').innerHTML=filtered.slice(0,1000).map((r,i)=>{let id=idOf(r),note=cm[id]||'';return `<tr><td>${bn(i+1)}</td>${fields.slice(0,14).map(k=>`<td class="${k==='address'?'address':''}">${safe(r[k])}</td>`).join('')}<td class="comment">${safe(note)||'<span class="note">মন্তব্য নেই</span>'}</td><td class="actions"><button class="mini" data-comment="${safe(id)}">মন্তব্য</button><button class="mini secondary" data-copy="${safe(id)}">কপি</button><button class="mini secondary" data-share="${safe(id)}">শেয়ার</button></td></tr>`}).join('')||'<tr><td colspan="17">কোনো তথ্য পাওয়া যায়নি</td></tr>';if(filtered.length>1000)$('status').textContent='একসাথে প্রথম ১০০০ ফল দেখানো হচ্ছে; সার্চ/ফিল্টার দিয়ে ফল কমান।'}
+$('search').addEventListener('input',filterData);$('ward').onchange=filterData;$('gender').onchange=filterData;
+$('clear').onclick=()=>{$('search').value='';$('ward').value='';$('gender').value='';filterData()};
+function getRec(id){return records.find(r=>idOf(r)===id)}
+function textRecord(r){return labels.map((l,i)=>l+': '+(r[fields[i]]??'')).join('\n')}
+$('tbody').onclick=async e=>{let b=e.target.closest('button');if(!b)return;let id=b.dataset.comment||b.dataset.copy||b.dataset.share,r=getRec(id);if(!r)return;if(b.dataset.comment){activeId=id;$('commentTitle').textContent=(r.name||'রেকর্ড')+' — মন্তব্য';$('commentText').value=comments()[id]||'';$('commentModal').style.display='flex'}else if(b.dataset.copy){await navigator.clipboard.writeText(textRecord(r)+'\nমন্তব্য: '+(comments()[id]||''));$('status').textContent='রেকর্ড কপি হয়েছে'}else if(b.dataset.share){let t=textRecord(r)+'\nমন্তব্য: '+(comments()[id]||'');if(navigator.share){try{await navigator.share({title:'ভোটার তথ্য',text:t})}catch{}}else{await navigator.clipboard.writeText(t);alert('Share সুবিধা নেই; তথ্য কপি হয়েছে, এখন অন্য অ্যাপে পেস্ট করুন।')}}};
+$('cancelComment').onclick=()=>$('commentModal').style.display='none';
+$('saveComment').onclick=()=>{let cm=comments();cm[activeId]=$('commentText').value.trim();localStorage.setItem('vis_comments',JSON.stringify(cm));$('commentModal').style.display='none';render();$('status').textContent='মন্তব্য সংরক্ষিত হয়েছে'};
+$('pdf').onclick=()=>window.print();
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
