@@ -36,26 +36,26 @@ td.actions{min-width:190px}
 </style>
 </head>
 <body>
-<header><div class="head"><div><h1>ভোটার তথ্য অনুসন্ধান</h1><p>JSON ডেটা আপলোড • টেবিল ভিউ • সার্চ • ব্যক্তিগত নোট • PDF/কপি/শেয়ার</p></div><div><button id="pickBtn">JSON আপলোড</button><input type="file" id="fileInput" accept=".json,application/json" hidden></div></div></header>
+<header><div class="head"><div><h1>ভোটার তথ্য অনুসন্ধান</h1><p>JSON একবার আপলোড করে সেভ • রেকর্ড এডিট • টেবিল • সার্চ • PDF/কপি/শেয়ার</p></div><div><button id="pickBtn">JSON আপলোড</button><input type="file" id="fileInput" accept=".json,application/json" hidden></div></div></header>
 <main>
 <section class="panel">
 <div class="controls">
 <input id="search" placeholder="যেকোনো তথ্য দিয়ে সার্চ করুন — নাম, ভোটার নম্বর, ঠিকানা…" />
 <select id="ward"><option value="">সব ওয়ার্ড</option></select>
 <select id="gender"><option value="">সব লিঙ্গ</option><option>পুরুষ</option><option>মহিলা</option></select>
-<button id="clear" class="secondary">রিসেট</button><button id="pdf">PDF / প্রিন্ট</button>
+<button id="clear" class="secondary">রিসেট</button><button id="exportJson" class="secondary">JSON ডাউনলোড / এক্সপোর্ট</button><button id="pdf">PDF / প্রিন্ট</button>
 </div>
 <div class="stats"><span id="count">ডেটা লোড হয়নি</span><span id="status"></span></div>
-<div class="note">JSON ফাইলটি এই ডিভাইসে পড়া হয়। রেকর্ড ও মন্তব্য আপনার ব্রাউজারের লোকাল স্টোরেজে থাকে; কোনো সার্ভারে আপলোড হয় না। PDF করতে “PDF / প্রিন্ট” চাপুন, তারপর Print dialog-এ Save as PDF নির্বাচন করুন।</div>
+<div class="note">JSON ফাইলটি এই ডিভাইসে পড়া হয়। JSON রেকর্ড IndexedDB-তে এবং মন্তব্য ব্রাউজারে সেভ থাকে; কোনো সার্ভারে আপলোড হয় না। একবার আপলোড করলে পরেরবার স্বয়ংক্রিয়ভাবে লোড হবে। PDF করতে “PDF / প্রিন্ট” চাপুন, তারপর Print dialog-এ Save as PDF নির্বাচন করুন।</div>
 </section>
 <section class="panel results"><div class="tablewrap"><table><thead><tr>
 <th>ক্রম</th><th>সিরিয়াল</th><th>ভোটার নম্বর</th><th>নাম</th><th>পিতা</th><th>মাতা</th><th>পেশা</th><th>জন্ম তারিখ</th><th>লিঙ্গ</th><th>ওয়ার্ড</th><th>পোস্ট কোড</th><th>ডাকঘর</th><th>ঠিকানা</th><th>এলাকা কোড</th><th>উপজেলা</th><th class="comment">ব্যক্তিগত মন্তব্য</th><th class="actions">কাজ</th>
 </tr></thead><tbody id="tbody"><tr><td colspan="17">JSON ফাইল আপলোড করুন</td></tr></tbody></table></div>
 </section>
 </main>
-<div class="modal" id="commentModal"><div class="modalbox"><h3 id="commentTitle">মন্তব্য</h3><textarea id="commentText" placeholder="এই ভোটার রেকর্ডের পাশে আপনার ব্যক্তিগত মন্তব্য লিখুন…"></textarea><div style="display:flex;gap:8px;justify-content:flex-end"><button class="secondary" id="cancelComment">বাতিল</button><button id="saveComment">মন্তব্য সংরক্ষণ</button></div></div></div>
+<div class="modal" id="editModal"><div class="modalbox"><h3 id="editTitle">রেকর্ড সম্পাদনা</h3><div id="editFields" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:65vh;overflow:auto"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="secondary" id="cancelEdit">বাতিল</button><button id="saveEdit">পরিবর্তন সংরক্ষণ</button></div></div></div>\n<div class="modal" id="commentModal"><div class="modalbox"><h3 id="commentTitle">মন্তব্য</h3><textarea id="commentText" placeholder="এই ভোটার রেকর্ডের পাশে আপনার ব্যক্তিগত মন্তব্য লিখুন…"></textarea><div style="display:flex;gap:8px;justify-content:flex-end"><button class="secondary" id="cancelComment">বাতিল</button><button id="saveComment">মন্তব্য সংরক্ষণ</button></div></div></div>
 <script>
-let records=[], filtered=[], activeId=null;
+let records=[], filtered=[], activeId=null, editId=null;
 const $=id=>document.getElementById(id);
 const fields=['serial_no','voter_no','name','father_name','mother_name','occupation','birth_date','gender','ward_no','postcode','post_office','address','area_code','upazila','file'];
 const labels=['সিরিয়াল','ভোটার নম্বর','নাম','পিতার নাম','মাতার নাম','পেশা','জন্ম তারিখ','লিঙ্গ','ওয়ার্ড','পোস্ট কোড','ডাকঘর','ঠিকানা','এলাকা কোড','উপজেলা','ফাইল'];
@@ -63,19 +63,29 @@ function comments(){try{return JSON.parse(localStorage.getItem('vis_comments')||
 function idOf(r){return String(r.voter_no||r.serial_no||JSON.stringify(r))}
 function safe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function bn(n){return Number(n).toLocaleString('bn-BD')}
+const DB_NAME='VoterInfoDB', DB_STORE='records';
+function openDB(){return new Promise((resolve,reject)=>{let req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>req.result.createObjectStore(DB_STORE,{keyPath:'_dbkey'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function saveAllToDB(data){let db=await openDB();await new Promise((resolve,reject)=>{let tx=db.transaction(DB_STORE,'readwrite'),st=tx.objectStore(DB_STORE);st.clear();data.forEach((r,i)=>st.put({...r,_dbkey:String(i)}));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close()}
+async function getSavedFromDB(){let db=await openDB();let data=await new Promise((resolve,reject)=>{let req=db.transaction(DB_STORE,'readonly').objectStore(DB_STORE).getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});db.close();return data.map(({_dbkey,...r})=>r)}
+async function saveOneToDB(index,r){let db=await openDB();await new Promise((resolve,reject)=>{let tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put({...r,_dbkey:String(index)});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close()}
 function loadData(d){if(!Array.isArray(d))throw Error('JSON ফাইলের মূল অংশ Array হতে হবে');records=d;let wards=[...new Set(records.map(x=>String(x.ward_no||'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'bn'));$('ward').innerHTML='<option value="">সব ওয়ার্ড</option>'+wards.map(w=>`<option>${safe(w)}</option>`).join('');$('status').textContent='ডেটা সফলভাবে লোড হয়েছে';filterData()}
 $('pickBtn').onclick=()=>$('fileInput').click();
-$('fileInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());loadData(d);localStorage.setItem('vis_last_loaded_count',String(d.length))}catch(err){alert('JSON পড়া যায়নি: '+err.message)}e.target.value=''};
+$('fileInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());loadData(d);$('status').textContent='সেভ হচ্ছে…';await saveAllToDB(d);$('status').textContent='JSON ডেটা ফোনে সেভ হয়েছে';}catch(err){alert('JSON পড়া/সেভ করা যায়নি: '+err.message)}e.target.value=''};
+async function restoreSaved(){try{let d=await getSavedFromDB();if(d.length){loadData(d);$('status').textContent='আগের সেভ করা JSON স্বয়ংক্রিয়ভাবে লোড হয়েছে'}}catch(e){$('status').textContent='লোকাল ডেটা পড়া যায়নি'}}
 function filterData(){let q=$('search').value.trim().toLocaleLowerCase(),w=$('ward').value,g=$('gender').value;filtered=records.filter(r=>(!w||String(r.ward_no||'')===w)&&(!g||String(r.gender||'')===g)&&(!q||fields.some(k=>String(r[k]??'').toLocaleLowerCase().includes(q))));render()}
-function render(){ $('count').textContent=`মোট ${bn(records.length)} টি • দেখাচ্ছে ${bn(filtered.length)} টি`;let cm=comments();$('tbody').innerHTML=filtered.slice(0,1000).map((r,i)=>{let id=idOf(r),note=cm[id]||'';return `<tr><td>${bn(i+1)}</td>${fields.slice(0,14).map(k=>`<td class="${k==='address'?'address':''}">${safe(r[k])}</td>`).join('')}<td class="comment">${safe(note)||'<span class="note">মন্তব্য নেই</span>'}</td><td class="actions"><button class="mini" data-comment="${safe(id)}">মন্তব্য</button><button class="mini secondary" data-copy="${safe(id)}">কপি</button><button class="mini secondary" data-share="${safe(id)}">শেয়ার</button></td></tr>`}).join('')||'<tr><td colspan="17">কোনো তথ্য পাওয়া যায়নি</td></tr>';if(filtered.length>1000)$('status').textContent='একসাথে প্রথম ১০০০ ফল দেখানো হচ্ছে; সার্চ/ফিল্টার দিয়ে ফল কমান।'}
+function render(){ $('count').textContent=`মোট ${bn(records.length)} টি • দেখাচ্ছে ${bn(filtered.length)} টি`;let cm=comments();$('tbody').innerHTML=filtered.slice(0,1000).map((r,i)=>{let id=idOf(r),note=cm[id]||'';return `<tr><td>${bn(i+1)}</td>${fields.slice(0,14).map(k=>`<td class="${k==='address'?'address':''}">${safe(r[k])}</td>`).join('')}<td class="comment">${safe(note)||'<span class="note">মন্তব্য নেই</span>'}</td><td class="actions"><button class="mini" data-edit="${safe(id)}">এডিট</button><button class="mini" data-comment="${safe(id)}">মন্তব্য</button><button class="mini secondary" data-copy="${safe(id)}">কপি</button><button class="mini secondary" data-share="${safe(id)}">শেয়ার</button></td></tr>`}).join('')||'<tr><td colspan="17">কোনো তথ্য পাওয়া যায়নি</td></tr>';if(filtered.length>1000)$('status').textContent='একসাথে প্রথম ১০০০ ফল দেখানো হচ্ছে; সার্চ/ফিল্টার দিয়ে ফল কমান।'}
 $('search').addEventListener('input',filterData);$('ward').onchange=filterData;$('gender').onchange=filterData;
 $('clear').onclick=()=>{$('search').value='';$('ward').value='';$('gender').value='';filterData()};
 function getRec(id){return records.find(r=>idOf(r)===id)}
 function textRecord(r){return labels.map((l,i)=>l+': '+(r[fields[i]]??'')).join('\n')}
-$('tbody').onclick=async e=>{let b=e.target.closest('button');if(!b)return;let id=b.dataset.comment||b.dataset.copy||b.dataset.share,r=getRec(id);if(!r)return;if(b.dataset.comment){activeId=id;$('commentTitle').textContent=(r.name||'রেকর্ড')+' — মন্তব্য';$('commentText').value=comments()[id]||'';$('commentModal').style.display='flex'}else if(b.dataset.copy){await navigator.clipboard.writeText(textRecord(r)+'\nমন্তব্য: '+(comments()[id]||''));$('status').textContent='রেকর্ড কপি হয়েছে'}else if(b.dataset.share){let t=textRecord(r)+'\nমন্তব্য: '+(comments()[id]||'');if(navigator.share){try{await navigator.share({title:'ভোটার তথ্য',text:t})}catch{}}else{await navigator.clipboard.writeText(t);alert('Share সুবিধা নেই; তথ্য কপি হয়েছে, এখন অন্য অ্যাপে পেস্ট করুন।')}}};
+$('tbody').onclick=async e=>{let b=e.target.closest('button');if(!b)return;let id=b.dataset.edit||b.dataset.comment||b.dataset.copy||b.dataset.share,r=getRec(id);if(!r)return;if(b.dataset.edit){editId=id;$('editTitle').textContent=(r.name||'রেকর্ড')+' — তথ্য সম্পাদনা';$('editFields').innerHTML=fields.map((k,i)=>`<label style="font-size:12px">${labels[i]}<input data-field="${k}" value="${safe(r[k]??'')}" style="width:100%;margin-top:3px"></label>`).join('');$('editModal').style.display='flex'}else if(b.dataset.comment){activeId=id;$('commentTitle').textContent=(r.name||'রেকর্ড')+' — মন্তব্য';$('commentText').value=comments()[id]||'';$('commentModal').style.display='flex'}else if(b.dataset.copy){await navigator.clipboard.writeText(textRecord(r)+'\nমন্তব্য: '+(comments()[id]||''));$('status').textContent='রেকর্ড কপি হয়েছে'}else if(b.dataset.share){let t=textRecord(r)+'\nমন্তব্য: '+(comments()[id]||'');if(navigator.share){try{await navigator.share({title:'ভোটার তথ্য',text:t})}catch{}}else{await navigator.clipboard.writeText(t);alert('Share সুবিধা নেই; তথ্য কপি হয়েছে, এখন অন্য অ্যাপে পেস্ট করুন।')}}};
+$('cancelEdit').onclick=()=>$('editModal').style.display='none';
+$('saveEdit').onclick=async()=>{let idx=records.findIndex(r=>idOf(r)===editId);if(idx<0)return;let updated={...records[idx]};$('editFields').querySelectorAll('[data-field]').forEach(inp=>updated[inp.dataset.field]=inp.value);records[idx]=updated;try{await saveOneToDB(idx,updated);$('editModal').style.display='none';filterData();$('status').textContent='পরিবর্তিত রেকর্ড IndexedDB-তে সেভ হয়েছে'}catch(e){alert('সেভ হয়নি: '+e.message)}};
 $('cancelComment').onclick=()=>$('commentModal').style.display='none';
 $('saveComment').onclick=()=>{let cm=comments();cm[activeId]=$('commentText').value.trim();localStorage.setItem('vis_comments',JSON.stringify(cm));$('commentModal').style.display='none';render();$('status').textContent='মন্তব্য সংরক্ষিত হয়েছে'};
+$('exportJson').onclick=()=>{if(!records.length){alert('আগে JSON ফাইল আপলোড করুন');return}let blob=new Blob([JSON.stringify(records,null,2)],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='voter-data-edited.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);$('status').textContent='এডিট করা JSON ফাইল ডাউনলোড শুরু হয়েছে'};
 $('pdf').onclick=()=>window.print();
+restoreSaved();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
 </body></html>
