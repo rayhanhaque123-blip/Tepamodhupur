@@ -5,9 +5,9 @@
 <meta name="theme-color" content="#0d6658"><title>Voter Information System</title>
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap');
 :root{--green:#0d6658;--bg:#f3f7f6;--ink:#172b29;--muted:#617572;--line:#dce8e5}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans Bengali',system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif}
 header{background:linear-gradient(130deg,#084f47,#16816c);color:white;padding:20px 16px}
 .head{max-width:1200px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{font-size:23px;margin:0 0 4px}header p{margin:0;font-size:13px;opacity:.88}
@@ -32,11 +32,35 @@ td.actions{min-width:190px}
 .modalbox{background:white;border-radius:14px;max-width:600px;width:100%;padding:18px}
 .modalbox textarea{width:100%;min-height:140px;margin:10px 0}
 @media(max-width:760px){.controls{grid-template-columns:1fr 1fr}.controls #search{grid-column:1/-1}h1{font-size:20px}.tablewrap{max-height:65vh}}
-@media print{header,.controls,.stats,.note,.actions,.comment,.panel:not(.results){display:none!important}body{background:white}main{max-width:none;margin:0;padding:0}.panel{border:0;box-shadow:none;padding:0}.tablewrap{max-height:none;overflow:visible}table{min-width:0;font-size:9px}th,td{padding:4px;white-space:normal}th{position:static}}
+@media print{
+ @page{size:A4 landscape;margin:8mm}
+ header,.controls,.stats,.note,.actions,.panel:not(.results){display:none!important}
+ body{background:white!important;color:#111;font-family:'Noto Sans Bengali','Hind Siliguri',sans-serif}
+ main{max-width:none;margin:0;padding:0}.panel{border:0;box-shadow:none;padding:0}
+ .tablewrap{max-height:none;overflow:visible;border:0}
+ table{min-width:0;width:100%;table-layout:auto;font-size:8pt;border-collapse:collapse}
+ th,td{padding:4px 5px;white-space:normal!important;overflow-wrap:anywhere;border:1px solid #9aa8a5}
+ th{position:static;background:#e3efeb!important;color:#174e44!important;font-weight:700}
+ tr{break-inside:avoid}
+}
+
+:root{--green:#075e54;--bg:#eef5f4;--ink:#152e2b;--line:#d7e6e2}
+body{background:radial-gradient(ellipse at top left,#e0f2ee 0,#f4f8f8 55%,#eaf1f7 100%);font-family:'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif}
+header{background:linear-gradient(125deg,#06483f,#0d7667 55%,#267e9c);box-shadow:0 8px 26px #06483f24}
+h1{letter-spacing:.1px;font-weight:700}
+.panel{border-radius:18px;border-color:#d4e4e0;box-shadow:0 8px 24px #183c3510}
+input,select,textarea{border-radius:11px;border-color:#c9dad6;background:#fbfefd}
+button{border-radius:11px;box-shadow:0 3px 8px #075e5418;transition:transform .15s,box-shadow .15s}
+button:hover{transform:translateY(-1px);box-shadow:0 5px 12px #075e5425}
+table{font-family:'Hind Siliguri','Noto Sans Bengali',sans-serif}
+tbody tr:nth-child(even){background:#f6faf9}
+tbody tr:hover{background:#eaf5f2}
+th{font-weight:700}
+
 </style>
 </head>
 <body>
-<header><div class="head"><div><h1>ভোটার তথ্য অনুসন্ধান</h1><p>JSON একবার আপলোড করে সেভ • রেকর্ড এডিট • টেবিল • সার্চ • PDF/কপি/শেয়ার</p></div><div style="display:flex;gap:8px;flex-wrap:wrap">
+<header><div class="head"><div><h1>ভোটার তথ্য অনুসন্ধান</h1><p>JSON একবার আপলোড করে সেভ • রেকর্ড এডিট • ঠিকানা অনুযায়ী সাজানো • সার্চ • সুন্দর প্রিন্ট/PDF</p></div><div style="display:flex;gap:8px;flex-wrap:wrap">
 <button id="pickBtn">JSON আপলোড</button><button id="saveJsonBtn" class="secondary">JSON সংরক্ষণ</button>
 <button id="deleteBtn" class="warn">মুছুন</button><button id="clearDeviceBtn" class="warn">এই ডিভাইসের ডেটা মুছুন</button>
 <input type="file" id="fileInput" accept=".json,application/json" hidden></div></div></header>
@@ -49,10 +73,10 @@ td.actions{min-width:190px}
 <button id="searchBtn">সার্চ</button><button id="clear" class="secondary">রিসেট</button><button id="exportJson" class="secondary">JSON এক্সপোর্ট</button><button id="pdf">PDF / প্রিন্ট</button>
 </div>
 <div class="stats"><span id="count">ডেটা লোড হয়নি</span><span id="status"></span></div>
-<div class="note">JSON ফাইলটি এই ডিভাইসে পড়া হয়। আপলোড করা সম্পূর্ণ JSON ডেটা IndexedDB-তে স্থায়ীভাবে সেভ থাকে; রিফ্রেশ/আবার খুললেও লোড হবে। কোনো সার্ভারে আপলোড হয় না। PDF করতে “PDF / প্রিন্ট” চাপুন, তারপর Print dialog-এ Save as PDF নির্বাচন করুন।</div>
+<div class="note">JSON ফাইলটি এই ডিভাইসে পড়া হয়। আপলোড করা সম্পূর্ণ JSON ডেটা IndexedDB-তে স্থায়ীভাবে সেভ থাকে; রিফ্রেশ/আবার খুললেও লোড হবে। কোনো সার্ভারে আপলোড হয় না। প্রিন্ট/PDF করতে “PDF / প্রিন্ট” চাপুন, তারপর Print dialog-এ Save as PDF নির্বাচন করুন। ফলাফল ঠিকানা অনুযায়ী সাজানো।</div>
 </section>
 <section class="panel results"><div class="tablewrap"><table><thead><tr>
-<th>ক্রম</th><th>সিরিয়াল</th><th>ভোটার নম্বর</th><th>নাম</th><th>পিতা</th><th>মাতা</th><th>পেশা</th><th>জন্ম তারিখ</th><th>লিঙ্গ</th><th>ওয়ার্ড</th><th>পোস্ট কোড</th><th>ডাকঘর</th><th>ঠিকানা</th><th>এলাকা কোড</th><th>উপজেলা</th><th class="comment">ব্যক্তিগত মন্তব্য</th><th class="actions">কাজ</th>
+<th>ক্রম</th><th>সিরিয়াল</th><th>ভোটার নম্বর</th><th>নাম</th><th>পিতা</th><th>মাতা</th><th>পেশা</th><th>জন্ম তারিখ</th><th>লিঙ্গ</th><th>ওয়ার্ড</th><th>পোস্ট কোড</th><th>ডাকঘর</th><th>ঠিকানা</th><th>এলাকা কোড</th><th>উপজেলা</th><th class="actions">কাজ</th>
 </tr></thead><tbody id="tbody"><tr><td colspan="30">JSON ফাইল আপলোড করুন</td></tr></tbody></table></div>
 </section>
 </main>
@@ -63,8 +87,8 @@ td.actions{min-width:190px}
 <script>
 let records=[], filtered=[], activeId=null, editId=null;
 const $=id=>document.getElementById(id);
-const fields=['serial_no','voter_no','name','father_name','mother_name','occupation','birth_date','gender','ward_no','postcode','post_office','address','area_code','upazila','file'];
-const labels=['সিরিয়াল','ভোটার নম্বর','নাম','পিতার নাম','মাতার নাম','পেশা','জন্ম তারিখ','লিঙ্গ','ওয়ার্ড','পোস্ট কোড','ডাকঘর','ঠিকানা','এলাকা কোড','উপজেলা','ফাইল'];
+const fields=['serial_no','voter_no','name','father_name','mother_name','occupation','birth_date','gender','ward_no','postcode','post_office','address','area_code','upazila'];
+const labels=['সিরিয়াল','ভোটার নম্বর','নাম','পিতার নাম','মাতার নাম','পেশা','জন্ম তারিখ','লিঙ্গ','ওয়ার্ড','পোস্ট কোড','ডাকঘর','ঠিকানা','এলাকা কোড','উপজেলা'];
 function customFields(){try{return JSON.parse(localStorage.getItem('vis_custom_fields')||'[]')}catch{return []}}
 function saveCustomFields(a){localStorage.setItem('vis_custom_fields',JSON.stringify(a))}
 function allKeys(){return [...fields,...customFields().map(x=>x.key)]}
@@ -78,11 +102,53 @@ function openDB(){return new Promise((resolve,reject)=>{let req=indexedDB.open(D
 async function saveAllToDB(data){let db=await openDB();await new Promise((resolve,reject)=>{let tx=db.transaction(DB_STORE,'readwrite'),st=tx.objectStore(DB_STORE);st.clear();st.put({_dbkey:'__saved_json__',data:data,savedAt:new Date().toISOString()});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Storage transaction aborted'))});db.close()}
 async function getSavedFromDB(){let db=await openDB();let saved=await new Promise((resolve,reject)=>{let req=db.transaction(DB_STORE,'readonly').objectStore(DB_STORE).get('__saved_json__');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});db.close();if(saved&&Array.isArray(saved.data))return saved.data;return []}
 async function saveOneToDB(index,r){records[index]=r;await saveAllToDB(records)}
-function loadData(d){if(!Array.isArray(d))throw Error('JSON ফাইলের মূল অংশ Array হতে হবে');records=d;let wards=[...new Set(records.map(x=>String(x.ward_no||'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'bn'));$('ward').innerHTML='<option value="">সব ওয়ার্ড</option>'+wards.map(w=>`<option>${safe(w)}</option>`).join('');$('status').textContent='ডেটা সফলভাবে লোড হয়েছে';filterData()}
+function extractRecords(d){
+ if(Array.isArray(d))return d;
+ if(d&&typeof d==='object'){
+  for(const k of ['records','data','voters','results','items','list','ভোটার','ভোটারতথ্য']){
+   if(Array.isArray(d[k]))return d[k];
+   if(d[k]&&typeof d[k]==='object'){
+    const nested=extractRecords(d[k]);if(nested.length)return nested;
+   }
+  }
+  // Common JSON export format: object keyed by voter IDs, each value is a voter record
+  const vals=Object.values(d);
+  if(vals.length&&vals.every(x=>x&&typeof x==='object'&&!Array.isArray(x)))return vals;
+ }
+ return null;
+}
+function normalizeRecord(r){
+ if(!r||typeof r!=='object')return {};
+ const out={...r};
+ const aliases={
+  serial_no:['serial_no','serial','ক্রমিক','ক্রমিক নম্বর','ক্রম'],
+  voter_no:['voter_no','voter_number','voter_id','nid','ভোটার নম্বর','ভোটার আইডি'],
+  name:['name','full_name','নাম','ভোটারের নাম'],
+  father_name:['father_name','father','পিতার নাম','বাবার নাম'],
+  mother_name:['mother_name','mother','মাতার নাম','মায়ের নাম','মায়ের নাম'],
+  occupation:['occupation','profession','পেশা'],
+  birth_date:['birth_date','date_of_birth','dob','জন্ম তারিখ'],
+  gender:['gender','sex','লিঙ্গ','পুরুষ/মহিলা'],
+  ward_no:['ward_no','ward','ওয়ার্ড','ওয়ার্ড','ওয়ার্ড নম্বর','ওয়ার্ড নম্বর'],
+  postcode:['postcode','post_code','postal_code','পোস্ট কোড'],
+  post_office:['post_office','postoffice','ডাকঘর'],
+  address:['address','full_address','ঠিকানা','বাসার ঠিকানা'],
+  area_code:['area_code','এলাকা কোড'],
+  upazila:['upazila','উপজেলা']
+ };
+ for(const [target,keys] of Object.entries(aliases)){
+  if(out[target]===undefined||out[target]===null||out[target]===''){
+   const found=keys.find(k=>out[k]!==undefined&&out[k]!==null&&out[k]!=='');
+   if(found)out[target]=out[found];
+  }
+ }
+ return out;
+}
+function loadData(d){let arr=extractRecords(d);if(!arr)throw Error('JSON-এ ভোটার রেকর্ডের তালিকা পাওয়া যায়নি। Array বা records/data/voters/results/items ফরম্যাট ব্যবহার করুন।');records=arr.map(normalizeRecord);let wards=[...new Set(records.map(x=>String(x.ward_no||'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'bn'));$('ward').innerHTML='<option value="">সব ওয়ার্ড</option>'+wards.map(w=>`<option>${safe(w)}</option>`).join('');$('status').textContent='ডেটা সফলভাবে লোড হয়েছে';filterData()}
 $('pickBtn').onclick=()=>$('fileInput').click();
-$('fileInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());loadData(d);$('status').textContent='সেভ হচ্ছে…';await saveAllToDB(d);$('status').textContent='JSON ডেটা ফোনে স্থায়ীভাবে সেভ হয়েছে';}catch(err){alert('JSON পড়া/সেভ করা যায়নি: '+err.message)}e.target.value=''};
+$('fileInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());loadData(d);$('status').textContent='সেভ হচ্ছে…';await saveAllToDB(d);$('status').textContent='JSON ডেটা ফোনে স্থায়ীভাবে সেভ হয়েছে';}catch(err){alert('JSON পড়া/সেভ করা যায়নি। ফাইলটি বৈধ UTF-8 JSON কি না এবং রেকর্ডগুলো Array/records/data/voters/results ফরম্যাটে আছে কি না দেখুন। বিস্তারিত: '+err.message)}e.target.value=''};
 async function restoreSaved(){try{let d=await getSavedFromDB();if(d.length){loadData(d);$('status').textContent='আগের সেভ করা JSON স্বয়ংক্রিয়ভাবে লোড হয়েছে'}}catch(e){$('status').textContent='লোকাল ডেটা পড়া যায়নি'}}
-function filterData(){let q=$('search').value.trim().toLocaleLowerCase(),w=$('ward').value,g=$('gender').value;filtered=records.filter(r=>(!w||String(r.ward_no||'')===w)&&(!g||String(r.gender||'')===g)&&(!q||allKeys().some(k=>String(r[k]??'').toLocaleLowerCase().includes(q))));render()}
+function filterData(){let q=$('search').value.trim().toLocaleLowerCase(),w=$('ward').value,g=$('gender').value;filtered=records.filter(r=>(!w||String(r.ward_no||'')===w)&&(!g||String(r.gender||'')===g)&&(!q||allKeys().some(k=>String(r[k]??'').toLocaleLowerCase().includes(q))));filtered.sort((a,b)=>String(a.address||'').localeCompare(String(b.address||''),'bn',{numeric:true,sensitivity:'base'}));render()}
 function render(){ $('count').textContent=`মোট ${bn(records.length)} টি • দেখাচ্ছে ${bn(filtered.length)} টি`;let cm=comments();$('tbody').innerHTML=filtered.slice(0,1000).map((r,i)=>{let id=idOf(r),note=cm[id]||'';return `<tr><td>${bn(i+1)}</td>${allKeys().map(k=>`<td class="${k==='address'?'address':''}">${safe(r[k])}</td>`).join('')}<td class="comment">${safe(note)||'<span class="note">মন্তব্য নেই</span>'}</td><td class="actions"><button class="mini" data-edit="${safe(id)}">এডিট</button><button class="mini" data-comment="${safe(id)}">মন্তব্য</button><button class="mini secondary" data-copy="${safe(id)}">কপি</button><button class="mini secondary" data-share="${safe(id)}">শেয়ার</button></td></tr>`}).join('')||'<tr><td colspan="30">কোনো তথ্য পাওয়া যায়নি</td></tr>';if(filtered.length>1000)$('status').textContent='একসাথে প্রথম ১০০০ ফল দেখানো হচ্ছে; সার্চ/ফিল্টার দিয়ে ফল কমান।'}
 $('searchBtn').onclick=filterData;$('ward').onchange=filterData;$('gender').onchange=filterData;
 $('clear').onclick=()=>{$('search').value='';$('ward').value='';$('gender').value='';filterData()};
