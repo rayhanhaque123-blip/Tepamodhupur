@@ -80,7 +80,7 @@ th{font-weight:700}
 </head>
 <body>
 <header><div class="head"><div><h1>ভোটার তথ্য অনুসন্ধান</h1><p>JSON একবার আপলোড করে সেভ • রেকর্ড এডিট • ঠিকানা অনুযায়ী সাজানো • সার্চ • সুন্দর প্রিন্ট/PDF</p></div><div style="display:flex;gap:8px;flex-wrap:wrap">
-<button id="pickBtn">JSON আপলোড</button><button id="saveJsonBtn" class="secondary">JSON সংরক্ষণ</button>
+<button id="installBtn" class="secondary">অ্যাপ ইনস্টল / PWA</button><button id="pickBtn">JSON আপলোড</button><button id="saveJsonBtn" class="secondary">JSON সংরক্ষণ</button>
 <button id="deleteBtn" class="warn">মুছুন</button><button id="clearDeviceBtn" class="warn">এই ডিভাইসের ডেটা মুছুন</button>
 <input type="file" id="fileInput" accept=".json,application/json" hidden></div></div></header>
 <main>
@@ -203,6 +203,17 @@ $('headingCancel').onclick=()=>$('headingModal').style.display='none';
 $('headingSave').onclick=()=>{let obj={};$('headingFields').querySelectorAll('[data-print-label]').forEach(x=>{if(x.value.trim())obj[x.dataset.printLabel]=x.value.trim()});localStorage.setItem('vis_print_labels',JSON.stringify(obj));localStorage.setItem('vis_print_title',$('printTitle').value.trim()||'ভোটার তথ্য তালিকা');$('headingModal').style.display='none';$('status').textContent='প্রিন্ট হেডিং সংরক্ষিত'};
 const xlsxScript=document.createElement('script');xlsxScript.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';document.head.appendChild(xlsxScript);
 $('excel').onclick=()=>{if(!filtered.length){alert('ডেটা আপলোড করুন বা সার্চ করুন');return}if(!window.XLSX){alert('Excel লাইব্রেরি লোড হয়নি। ইন্টারনেট চালু করে আবার চেষ্টা করুন।');return}let data=[['ক্রম',...allKeys().map((k,i)=>printLabel(i))],...filtered.map((r,i)=>[i+1,...allKeys().map(k=>r[k]??'')])];let ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=data[0].map((x,i)=>({wch:i===0?8:22}));let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Voter Data');XLSX.writeFile(wb,'voter-information.xlsx');$('status').textContent='Excel ফাইল ডাউনলোড হয়েছে'};
+
+
+let installPrompt=null;
+const installBtn=$('installBtn');
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;installBtn.style.display='inline-block';installBtn.textContent='অ্যাপ ইনস্টল করুন'});
+window.addEventListener('appinstalled',()=>{installPrompt=null;installBtn.textContent='অ্যাপ ইনস্টল হয়েছে';installBtn.disabled=true});
+installBtn.onclick=async()=>{
+ if(installPrompt){installPrompt.prompt();let choice=await installPrompt.userChoice;installPrompt=null;if(choice.outcome==='accepted')installBtn.textContent='ইনস্টল হচ্ছে…';return}
+ if(window.matchMedia('(display-mode: standalone)').matches){alert('অ্যাপটি ইতিমধ্যে ইনস্টল করা আছে।');return}
+ alert('Chrome থেকে ইনস্টল করতে: উপরের ⋮ মেনু চাপুন → “Install app” অথবা “Add to Home screen” নির্বাচন করুন। সাইটটি HTTPS GitHub Pages-এ খুলতে হবে।');
+};
 
 restoreSaved();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
